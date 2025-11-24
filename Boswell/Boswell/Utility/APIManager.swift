@@ -12,35 +12,56 @@ class APIManager: NSObject {
     static let shared = APIManager()
 
     var openAI_APIKey: String = {
-        guard let plistPath = Bundle.main.path(forResource: "API_Keys_gitignored", ofType: "plist"),
-              let plistDict = NSDictionary(contentsOfFile: plistPath),
-              let apiKey = plistDict["OpenAI_API_Key"] as? String, apiKey != "" else {
-            if let apiKeyFromLocal = UserDefaultsManager.getOpenAIAPIKey(), apiKeyFromLocal != "" {
-                return apiKeyFromLocal
-            }
-            else {
-                return ""
-            }
+        // Priority 1: Environment variables (for development/CI)
+        if let envKey = ProcessInfo.processInfo.environment["OPENAI_API_KEY"], !envKey.isEmpty, !envKey.hasPrefix("your_") {
+            return envKey
         }
-        return apiKey
+        
+        // Priority 2: Plist file (for production iOS app)
+        if let plistPath = Bundle.main.path(forResource: "API_Keys_gitignored", ofType: "plist"),
+           let plistDict = NSDictionary(contentsOfFile: plistPath),
+           let apiKey = plistDict["OpenAI_API_Key"] as? String, !apiKey.isEmpty, !apiKey.hasPrefix("ENTER_YOUR_") {
+            return apiKey
+        }
+        
+        // Priority 3: User defaults (user entered via UI)
+        if let apiKeyFromLocal = UserDefaultsManager.getOpenAIAPIKey(), !apiKeyFromLocal.isEmpty {
+            return apiKeyFromLocal
+        }
+        
+        return ""
     }()
     
     var elevenLabAPIKey: String = {
-        guard let plistPath = Bundle.main.path(forResource: "API_Keys_gitignored", ofType: "plist"),
-              let plistDict = NSDictionary(contentsOfFile: plistPath),
-              let apiKey = plistDict["ELEVEN_LABS_API_KEY"] as? String, apiKey != "" else {
-            return ""
+        // Priority 1: Environment variables (for development/CI)
+        if let envKey = ProcessInfo.processInfo.environment["ELEVEN_LABS_API_KEY"], !envKey.isEmpty, !envKey.hasPrefix("your_") {
+            return envKey
         }
-        return apiKey
+        
+        // Priority 2: Plist file (for production iOS app)
+        if let plistPath = Bundle.main.path(forResource: "API_Keys_gitignored", ofType: "plist"),
+           let plistDict = NSDictionary(contentsOfFile: plistPath),
+           let apiKey = plistDict["ELEVEN_LABS_API_KEY"] as? String, !apiKey.isEmpty, !apiKey.hasPrefix("ENTER_YOUR_") {
+            return apiKey
+        }
+        
+        return ""
     }()
     
     var elevenLabVoiceId: String = {
-        guard let plistPath = Bundle.main.path(forResource: "API_Keys_gitignored", ofType: "plist"),
-              let plistDict = NSDictionary(contentsOfFile: plistPath),
-              let apiKey = plistDict["ELEVEN_LABS_VOICE_ID"] as? String, apiKey != "" else {
-            return ""
+        // Priority 1: Environment variables (for development/CI)
+        if let envKey = ProcessInfo.processInfo.environment["ELEVEN_LABS_VOICE_ID"], !envKey.isEmpty, !envKey.hasPrefix("your_") {
+            return envKey
         }
-        return apiKey
+        
+        // Priority 2: Plist file (for production iOS app)
+        if let plistPath = Bundle.main.path(forResource: "API_Keys_gitignored", ofType: "plist"),
+           let plistDict = NSDictionary(contentsOfFile: plistPath),
+           let apiKey = plistDict["ELEVEN_LABS_VOICE_ID"] as? String, !apiKey.isEmpty, !apiKey.hasPrefix("ENTER_YOUR_") {
+            return apiKey
+        }
+        
+        return ""
     }()
 
     // Sends to OpenAI API, currently using GPT-3 model
