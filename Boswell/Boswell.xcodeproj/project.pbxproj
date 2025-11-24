@@ -7,7 +7,6 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		04060E7D2A2DA0800044432F /* API_Keys_gitignored.plist in Resources */ = {isa = PBXBuildFile; fileRef = 04060E7C2A2DA0800044432F /* API_Keys_gitignored.plist */; };
 		040B46AF2A24718C00B534D6 /* InitialViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 040B46AE2A24718C00B534D6 /* InitialViewController.swift */; };
 		0420FD1229F67E6F00AA8EE9 /* ProfileViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0420FD1129F67E6F00AA8EE9 /* ProfileViewController.swift */; };
 		0429B21629FFE57A00CA5F02 /* BrightnessControlView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0429B21529FFE57A00CA5F02 /* BrightnessControlView.swift */; };
@@ -103,7 +102,6 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
-		04060E7C2A2DA0800044432F /* API_Keys_gitignored.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = API_Keys_gitignored.plist; sourceTree = "<group>"; };
 		040B46AE2A24718C00B534D6 /* InitialViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InitialViewController.swift; sourceTree = "<group>"; };
 		0420FD1129F67E6F00AA8EE9 /* ProfileViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileViewController.swift; sourceTree = "<group>"; };
 		0429B21529FFE57A00CA5F02 /* BrightnessControlView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrightnessControlView.swift; sourceTree = "<group>"; };
@@ -395,7 +393,6 @@
 				04993BF329ED551A0008BCF6 /* Utility */,
 				04D418D82A162E6300861E18 /* voices.plist */,
 				04EAE43D2A1DCE51009AB873 /* prompts.plist */,
-				04060E7C2A2DA0800044432F /* API_Keys_gitignored.plist */,
 				2FA191FF29D8D17B005F50E5 /* AppDelegate.swift */,
 				2FA1920129D8D17B005F50E5 /* SceneDelegate.swift */,
 				2FA1920529D8D17B005F50E5 /* Main.storyboard */,
@@ -530,7 +527,6 @@
 			files = (
 				2FA1920F29D8D17C005F50E5 /* LaunchScreen.storyboard in Resources */,
 				04C8075E29F92FE100272C1B /* Lato-Medium.ttf in Resources */,
-				04060E7D2A2DA0800044432F /* API_Keys_gitignored.plist in Resources */,
 				0429B21E29FFF09D00CA5F02 /* PhotoSwitchControlView.xib in Resources */,
 				04FA42EA29EE6C8500420632 /* MenuSoundCell.xib in Resources */,
 				04D024FE2A1DE6F900D4A288 /* AudioListCell.xib in Resources */,
@@ -800,11 +796,9 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_IDENTITY = "Apple Development";
-				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "iPhone Developer";
-				CODE_SIGN_STYLE = Manual;
+				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = "";
-				"DEVELOPMENT_TEAM[sdk=iphoneos*]" = 63K8J7P389;
+				DEVELOPMENT_TEAM = 63K8J7P389;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Boswell/Info.plist;
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Boswell needs microphone access to hear to your responses";
@@ -825,7 +819,6 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.tedbarnett.boswell;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
-				"PROVISIONING_PROFILE_SPECIFIER[sdk=iphoneos*]" = "Ted Barnett";
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
