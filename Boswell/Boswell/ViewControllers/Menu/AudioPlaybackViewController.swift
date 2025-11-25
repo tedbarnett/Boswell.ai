@@ -31,6 +31,7 @@ class AudioPlaybackViewController: UIViewController {
     let seekDuration: Float64 = 30
     var periodicTimeObserver: Any?
     let volumeView = MPVolumeView(frame: .zero)
+    private let boswellImageView = UIImageView()
     override func viewDidLoad() {
         super.viewDidLoad()
         setupUI()
@@ -66,6 +67,7 @@ class AudioPlaybackViewController: UIViewController {
         } else {
             // Player is playing
             self.btnPlay.isSelected = true
+            self.showBoswellImageBriefly()
         }
     }
     
@@ -88,6 +90,22 @@ class AudioPlaybackViewController: UIViewController {
         
         self.viewContainer.layer.masksToBounds = true
         self.viewContainer.layer.cornerRadius = 10.0
+        
+        // Setup Boswell overlay image (fade-in/out during playback)
+        let boswellImage = UIImage(named: "boswell_image") ?? UIImage(named: "boswell_image.png")
+        boswellImageView.image = boswellImage
+        boswellImageView.contentMode = .scaleAspectFit
+        boswellImageView.alpha = 0.0
+        boswellImageView.isUserInteractionEnabled = false
+        boswellImageView.translatesAutoresizingMaskIntoConstraints = false
+        self.viewContainer.addSubview(boswellImageView)
+        NSLayoutConstraint.activate([
+            boswellImageView.leadingAnchor.constraint(equalTo: viewContainer.leadingAnchor),
+            boswellImageView.trailingAnchor.constraint(equalTo: viewContainer.trailingAnchor),
+            boswellImageView.topAnchor.constraint(equalTo: viewContainer.topAnchor),
+            boswellImageView.bottomAnchor.constraint(equalTo: viewContainer.bottomAnchor)
+        ])
+        self.viewContainer.bringSubviewToFront(boswellImageView)
     }
     
     func removeObserver() {
@@ -254,6 +272,25 @@ class AudioPlaybackViewController: UIViewController {
         })
     }
     
+    private func showBoswellImageBriefly() {
+        // Only animate if we actually have an image
+        guard boswellImageView.image != nil else { return }
+        // Ensure the image view is on top
+        self.viewContainer.bringSubviewToFront(boswellImageView)
+        // Cancel any ongoing animations and reset alpha
+        boswellImageView.layer.removeAllAnimations()
+        boswellImageView.alpha = 0.0
+        boswellImageView.isHidden = false
+        // Fade in, then fade out after a short delay
+        UIView.animate(withDuration: 0.4, delay: 0.0, options: [.beginFromCurrentState, .curveEaseInOut], animations: {
+            self.boswellImageView.alpha = 1.0
+        }, completion: { _ in
+            UIView.animate(withDuration: 0.6, delay: 1.0, options: [.beginFromCurrentState, .curveEaseInOut], animations: {
+                self.boswellImageView.alpha = 0.0
+            })
+        })
+    }
+
     func stopPlayer() {
         if self.audioPlayer != nil {
             self.audioPlayer?.pause()
@@ -275,3 +312,4 @@ class AudioPlaybackViewController: UIViewController {
         return String(format: "%02d:%02d", minutes, seconds)
     }
 }
+

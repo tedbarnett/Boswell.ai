@@ -334,7 +334,7 @@
                                                         <state key="normal" image="circle" catalog="system"/>
                                                         <state key="selected" image="checkmark.circle.fill" catalog="system"/>
                                                     </button>
-                                                    <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="GPT-3.5" textAlignment="natural" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="uJc-lG-qjJ">
+                                                    <label opaque="NO" userInteractionEnabled="NO" contentMode="left" horizontalHuggingPriority="251" verticalHuggingPriority="251" text="GPT-5" textAlignment="natural" lineBreakMode="tailTruncation" baselineAdjustment="alignBaselines" adjustsFontSizeToFit="NO" translatesAutoresizingMaskIntoConstraints="NO" id="uJc-lG-qjJ">
                                                         <rect key="frame" x="28" y="0.0" width="107" height="35"/>
                                                         <fontDescription key="fontDescription" name="Lato-Regular" family="Lato" pointSize="15"/>
                                                         <color key="textColor" white="1" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
@@ -344,7 +344,7 @@
                                                         <rect key="frame" x="0.0" y="0.0" width="135" height="35"/>
                                                         <inset key="imageEdgeInsets" minX="0.0" minY="0.0" maxX="2.2250738585072014e-308" maxY="0.0"/>
                                                         <connections>
-                                                            <action selector="btnGpt35Action:" destination="QIn-WJ-pfD" eventType="touchUpInside" id="kGb-VR-DPv"/>
+                                                            <action selector="btnGpt5Action:" destination="QIn-WJ-pfD" eventType="touchUpInside" id="kGb-VR-DPv"/>
                                                         </connections>
                                                     </button>
                                                 </subviews>
@@ -430,7 +430,7 @@
                     </view>
                     <connections>
                         <outlet property="btnCancel" destination="I9w-gO-1OZ" id="BMy-ZH-LQj"/>
-                        <outlet property="btnGpt35" destination="fXd-Jz-FrW" id="OPo-cn-Y08"/>
+                        <outlet property="btnGpt5" destination="fXd-Jz-FrW" id="OPo-cn-Y08"/>
                         <outlet property="btnGpt4" destination="ZsV-Qj-XMH" id="ppi-ON-fPS"/>
                         <outlet property="btnSave" destination="pKP-bd-FTi" id="nQU-Go-zQc"/>
                         <outlet property="textViewOpenAIKey" destination="jec-7O-hES" id="zk0-18-1ah"/>

@@ -18,7 +18,7 @@ class APIManager: NSObject {
         }
         
         // Priority 2: Plist file (for production iOS app)
-        if let plistPath = Bundle.main.path(forResource: "API_Keys_gitignored", ofType: "plist"),
+        if let plistPath = Bundle.main.path(forResource: "API_Keys_gitignored_so_dont_worry", ofType: "plist"),
            let plistDict = NSDictionary(contentsOfFile: plistPath),
            let apiKey = plistDict["OpenAI_API_Key"] as? String, !apiKey.isEmpty, !apiKey.hasPrefix("ENTER_YOUR_") {
             return apiKey
@@ -39,7 +39,7 @@ class APIManager: NSObject {
         }
         
         // Priority 2: Plist file (for production iOS app)
-        if let plistPath = Bundle.main.path(forResource: "API_Keys_gitignored", ofType: "plist"),
+        if let plistPath = Bundle.main.path(forResource: "API_Keys_gitignored_so_dont_worry", ofType: "plist"),
            let plistDict = NSDictionary(contentsOfFile: plistPath),
            let apiKey = plistDict["ELEVEN_LABS_API_KEY"] as? String, !apiKey.isEmpty, !apiKey.hasPrefix("ENTER_YOUR_") {
             return apiKey
@@ -55,7 +55,7 @@ class APIManager: NSObject {
         }
         
         // Priority 2: Plist file (for production iOS app)
-        if let plistPath = Bundle.main.path(forResource: "API_Keys_gitignored", ofType: "plist"),
+        if let plistPath = Bundle.main.path(forResource: "API_Keys_gitignored_so_dont_worry", ofType: "plist"),
            let plistDict = NSDictionary(contentsOfFile: plistPath),
            let apiKey = plistDict["ELEVEN_LABS_VOICE_ID"] as? String, !apiKey.isEmpty, !apiKey.hasPrefix("ENTER_YOUR_") {
             return apiKey
@@ -80,20 +80,15 @@ class APIManager: NSObject {
             requestData["messages"] = prompts
         }
         else {
-            url = URL(string: GPT_API.GPT_3_5_TURBO)! //gpt-3.5-turbo
-            var prompt: String = ""
+            url = URL(string: GPT_API.GPT_5)! //gpt-5
+            var prompts: [[String: Any]] = []
             for historyData in history {
-                if let content = historyData.content, let role = historyData.role,  historyData.isAddToHistory == true {
-                    if role == .user || role == .system {
-                        prompt.append("You:\(content)\n")
-                    }
-                    else {
-                        prompt.append("AI:\(content)\n\n")
-                    }
+                if let content = historyData.content, let role = historyData.role, historyData.isAddToHistory == true {
+                    prompts.append(["role": role.rawValue, "content": content])
                 }
             }
-            prompt.append("AI:\n\n")
-            requestData["prompt"] = prompt
+            requestData["model"] = "gpt-5"
+            requestData["messages"] = prompts
         }
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
@@ -212,21 +207,49 @@ class APIManager: NSObject {
             let dataTask = session.dataTask(with: request as URLRequest, completionHandler: { (data, response, error) -> Void in
                 DispatchQueue.main.async {
                     if let error = error {
+                        print("❌ ElevenLabs API Error: \(error.localizedDescription)")
+                        if let urlError = error as? URLError {
+                            print("   URL Error Code: \(urlError.code.rawValue)")
+                            print("   URL Error Description: \(urlError.localizedDescription)")
+                        }
                         completion(nil, error)
-                    } else if let data = data, let httpResponse = response as? HTTPURLResponse, httpResponse.statusCode == 200 {
-                        do {
-                            // Save data to a temporary file
-                            let tempURL = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("tempAudio.mp3")
-                            // let tempURL = URL("//Users/tedbarnett/Desktop/tempAudio.mp3")
-                            try data.write(to: tempURL)
-                            print("tempURL is \(tempURL)")
-                            completion(tempURL, nil)
-                        } catch {
-                            print("Error playing audio: \(error)")
-                            completion(nil, error)
+                    } else if let httpResponse = response as? HTTPURLResponse {
+                        print("📡 ElevenLabs HTTP Response Status: \(httpResponse.statusCode)")
+                        if httpResponse.statusCode == 200 {
+                            if let data = data {
+                                print("✅ ElevenLabs API Success - Received \(data.count) bytes of audio data")
+                                do {
+                                    // Save data to a temporary file
+                                    let tempURL = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("tempAudio.mp3")
+                                    // let tempURL = URL("//Users/tedbarnett/Desktop/tempAudio.mp3")
+                                    try data.write(to: tempURL)
+                                    print("💾 Saved ElevenLabs audio to: \(tempURL)")
+                                    completion(tempURL, nil)
+                                } catch {
+                                    print("❌ Error saving audio file: \(error.localizedDescription)")
+                                    completion(nil, error)
+                                }
+                            } else {
+                                print("❌ ElevenLabs API returned 200 but data is nil")
+                                completion(nil, nil)
+                            }
+                        } else {
+                            // Non-200 status code
+                            let errorMessage: String
+                            if let data = data, let responseString = String(data: data, encoding: .utf8) {
+                                errorMessage = responseString
+                            } else {
+                                errorMessage = "No error message in response"
+                            }
+                            print("❌ ElevenLabs API Error - HTTP \(httpResponse.statusCode): \(errorMessage)")
+                            print("   Response Headers: \(httpResponse.allHeaderFields)")
+                            completion(nil, NSError(domain: "ElevenLabsAPI", code: httpResponse.statusCode, userInfo: [NSLocalizedDescriptionKey: errorMessage]))
                         }
                     } else {
-                        print("Unexpected response or data is nil")
+                        print("❌ ElevenLabs API Error: Unexpected response type or nil response")
+                        if let data = data {
+                            print("   Response data: \(String(data: data, encoding: .utf8) ?? "Unable to decode")")
+                        }
                         completion(nil, nil)
                     }
                 }
@@ -239,3 +262,4 @@ class APIManager: NSObject {
         }
     }
 }
+

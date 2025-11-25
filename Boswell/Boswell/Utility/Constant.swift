@@ -48,7 +48,7 @@ struct DeafultFontAppearance {
 }
 
 struct GPTAPIModel {
-    static let GPT_3_5_Turbo = "gpt-3.5-turbo"
+    static let GPT_5 = "gpt-5"
     static let GPT_4 = "gpt-4"
 }
 
@@ -68,7 +68,7 @@ struct MenuTitle {
 struct GPT_API {
     static let BASE_URL = "https://api.openai.com/v1"
     static let CHAT_GPT_4 = GPT_API.BASE_URL + "/chat/completions"
-    static let GPT_3_5_TURBO = GPT_API.BASE_URL + "/engines/text-davinci-003/completions"
+    static let GPT_5 = GPT_API.BASE_URL + "/chat/completions"
     static let CREATE_IMAGE = GPT_API.BASE_URL + "/images/generations"
 }
 

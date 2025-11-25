@@ -6,7 +6,27 @@ v01: basic ChatGPT interview (with voice) on iOS
 
 <img src="Boswell_screenshot_05-16-2023.png" width="200px" />
 
-Note: To protect your OpenAI API key, you will need to rename the file "openAI_APIKey_PLACEHOLDER.plist" to "openAI_APIKey.plist" and replace the text "PASTE_IN_YOUR_OPENAI_API_KEY_HERE" with a [valid OpenAI API key](https://platform.openai.com/account/api-keys).
+## Setup Instructions
+
+### API Keys Configuration
+
+To use this app, you need to configure API keys. The app supports multiple methods (see `README_API_KEYS.md` for details).
+
+**Quick Setup (Recommended):**
+
+1. Copy the example file:
+   ```bash
+   cp Boswell/Boswell/API_Keys_gitignored.plist.example Boswell/Boswell/API_Keys_gitignored.plist
+   ```
+
+2. Edit `Boswell/Boswell/API_Keys_gitignored.plist` and replace the placeholder values with your actual keys:
+   - `ELEVEN_LABS_API_KEY`: Get from [ElevenLabs](https://elevenlabs.io/)
+   - `ELEVEN_LABS_VOICE_ID`: Get from [ElevenLabs](https://elevenlabs.io/)
+   - `OpenAI_API_Key`: Get from [OpenAI](https://platform.openai.com/account/api-keys)
+
+**Security Note:** The `API_Keys_gitignored.plist` file is already in `.gitignore` and will NOT be committed to the repository. Only the `.example` file is tracked.
+
+**Alternative:** You can also set these as environment variables in Xcode (Product → Scheme → Edit Scheme → Run → Arguments → Environment Variables).
 
 Attached below is the full ChatGPT-4 conversation (including errors, apologies, and corrections from ChatGPT) that generated this code:
 

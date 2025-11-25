@@ -91,6 +91,7 @@ class ViewController: UIViewController, SFSpeechRecognizerDelegate {
         print("Voice Count: \(voices.count)")
         setupNavigationButton()
         setupNotifications()
+        self.recordButton.isHidden = false
     }
     
     override func viewWillAppear(_ animated: Bool) {
@@ -117,7 +118,7 @@ class ViewController: UIViewController, SFSpeechRecognizerDelegate {
         // https://developer.apple.com/documentation/avfaudio/avaudiosession/1616503-categoryoptions
         do{
             let audioSession = AVAudioSession.sharedInstance()
-            try audioSession.setCategory(AVAudioSession.Category.playAndRecord, options: [.defaultToSpeaker, .allowAirPlay, .allowBluetooth]) // or mixWithOthers or duckOthers or defaultToSpeaker or interruptSpokenAudioAndMixWithOthers (suggested duckOthers)
+            try audioSession.setCategory(AVAudioSession.Category.playAndRecord, options: [.defaultToSpeaker, .allowAirPlay, .allowBluetoothHFP]) // or mixWithOthers or duckOthers or defaultToSpeaker or interruptSpokenAudioAndMixWithOthers (suggested duckOthers)
             try audioSession.setMode(AVAudioSession.Mode.default)
             self.setAudioInput()
             try audioSession.setActive(true, options: .notifyOthersOnDeactivation)
@@ -126,7 +127,9 @@ class ViewController: UIViewController, SFSpeechRecognizerDelegate {
                 DispatchQueue.main.async {
                     if granted {
                         print("Microphone access granted")
-                        self.updateRecordButton(enable: false, title: self.getRecordButtonTitle())
+                        self.updateRecordButton(enable: false, title: self.computedRecordButtonTitle())
+                        // Hide the record button during intro flow
+                        self.recordButton.isHidden = true
                         if !UserDefaultsManager.getAppLaunchFlag() {
                             UserDefaultsManager.saveAppLaunchFlag(isFirstTime: true)
                             if let path = Bundle.main.path(forResource: "Boswell_Intro_Audio_British_Male.mp3", ofType:nil) {
@@ -147,13 +150,15 @@ class ViewController: UIViewController, SFSpeechRecognizerDelegate {
                         }
                     } else {
                         print("Microphone access denied")
-                        self.updateRecordButton(enable: false, title: self.getRecordButtonTitle())
+                        self.updateRecordButton(enable: false, title: self.computedRecordButtonTitle())
+                        self.recordButton.isHidden = true
                     }
                 }
             }
         }catch {
             print(error)
-            self.updateRecordButton(enable: false,  title: self.getRecordButtonTitle())
+            self.updateRecordButton(enable: false,  title: self.computedRecordButtonTitle())
+            self.recordButton.isHidden = true
         }
     }
     
@@ -167,10 +172,12 @@ class ViewController: UIViewController, SFSpeechRecognizerDelegate {
                     self.requestMicrophoneAccess()
                 case .denied, .restricted, .notDetermined:
                     print("Speech recognition not authorized.")
-                    self.updateRecordButton(enable: false, title: self.getRecordButtonTitle())
+                    self.updateRecordButton(enable: false, title: self.computedRecordButtonTitle())
+                    self.recordButton.isHidden = true
                 @unknown default:
                     print("Unknown speech recognition authorization status.")
-                    self.updateRecordButton(enable: false, title: self.getRecordButtonTitle())
+                    self.updateRecordButton(enable: false, title: self.computedRecordButtonTitle())
+                    self.recordButton.isHidden = true
                 }
             }
         }
@@ -191,7 +198,7 @@ class ViewController: UIViewController, SFSpeechRecognizerDelegate {
             self.listeningStatus.text = "Your Personal Biographer"
         }
         else {
-            self.listeningStatus.text = AppData.shared.config.apiModel == .ChatGPT_4 ? "(GPT-4)" : "(GPT-3.5)"
+            self.listeningStatus.text = AppData.shared.config.apiModel == .ChatGPT_4 ? "(GPT-4)" : "(GPT-5)"
         }
 //        token = viewImgBackgroundOpacity.observe(\.alpha) { [weak self] object, change in
 //            guard let weakSelf = self else { return }
@@ -229,56 +236,76 @@ class ViewController: UIViewController, SFSpeechRecognizerDelegate {
         self.navigationItem.rightBarButtonItem = btnSound
         self.navigationItem.leftBarButtonItem = navigationMenu
         menuButton.addTarget(self, action: #selector(self.btnModeAction(_:)), for: .touchUpInside)
+        let titleLongPress = UILongPressGestureRecognizer(target: self, action: #selector(self.handleMenuButtonLongPress(_:)))
+        titleLongPress.minimumPressDuration = 0.5
+        titleLongPress.cancelsTouchesInView = true
+        menuButton.addGestureRecognizer(titleLongPress)
         self.navigationItem.titleView = menuButton
         self.btnShare.isEnabled = false
     }
 
-    func getRecordButtonTitle() -> String {
-        if AppData.shared.config.mode == .ChatGPT {
-            return "Speak to ChatGPT"
+    @objc func handleMenuButtonLongPress(_ gesture: UILongPressGestureRecognizer) {
+        guard gesture.state == .began else { return }
+        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+
+        let alert = UIAlertController(title: nil, message: nil, preferredStyle: .actionSheet)
+        let restart = UIAlertAction(title: "Restart", style: .destructive) { [weak self] _ in
+            self?.performFreshStart()
         }
-        else if AppData.shared.config.mode == .CreateImage {
-            return "Describe an Image"
+        let `continue` = UIAlertAction(title: "Continue", style: .cancel) { _ in
+            // No changes; simply dismiss.
         }
-        else {
-            return "Speak to Boswell"
+        alert.addAction(restart)
+        alert.addAction(`continue`)
+
+        if let sourceView = gesture.view {
+            if let popover = alert.popoverPresentationController {
+                popover.sourceView = sourceView
+                popover.sourceRect = sourceView.bounds
+            }
         }
+        self.present(alert, animated: true)
     }
     
-    func setupNotifications() {
-        // Get the default notification center instance.
-        let nc = NotificationCenter.default
-        nc.addObserver(self,
-                       selector: #selector(handleRouteChange),
-                       name: AVAudioSession.routeChangeNotification,
-                       object: nil)
+    private func performFreshStart() {
+        // Stop any ongoing audio/speech/recording
+        self.stopUserRecordingIfAnyAction()
+        self.stopAudio()
+        self.speechSynthesizer.stopSpeaking(at: .immediate)
+
+        // Clear on-screen state
+        self.textView.text = ""
+        self.listeningStatus.text = ""
+
+        self.setBackgroundImage() // show default Boswell graphic
+        self.recordButton.isHidden = true
+
+        // Delete user and AI playback recordings
+        AudioRecorderManager.deleteAllAudioFileFrom(directory: FolderName.PlaybackAudio)
+        AudioRecorderManager.deleteAllAudioFileFrom(directory: FolderName.PlaybackAudioParents)
+        AudioRecorderManager.deleteAllAudioFileFrom(directory: FolderName.Boswell)
+        AudioRecorderManager.deleteAllAudioFileFrom(directory: FolderName.BoswellParents)
+
+        // Clear conversation histories
+        self.boswellConversationHistory.removeAll()
+        self.boswellConversationHistoryDisplay.removeAll()
+        self.conversationHistory.removeAll()
+        self.conversationHistoryDisplay.removeAll()
+        self.tableViewChat.reloadData()
+        self.setBackgroundImage(image: nil)
+
+        // Clear stored profile (name/birthdate) and reset app config/flags
+        UserDefaultsManager.clearProfileData()
+        UserDefaultsManager.clearAllData()
+
+        // Update UI elements reflecting default mode
+        self.menuButton.setTitle(AppData.shared.config.getTitleFromMode(), for: .normal)
+        self.updateRecordButton(enable: false, title: self.computedRecordButtonTitle())
+
+        // Trigger first-launch intro flow again (will play intro and then prompt for profile)
+        self.requestMicrophoneAccess()
     }
-    
-    func setAudioInput() {
-        let audioSession = AVAudioSession.sharedInstance()
-        let availableInputs = audioSession.availableInputs ?? []
-        do {
-            if let index = availableInputs.firstIndex(where: {$0.portType == .bluetoothHFP}) {
-                try audioSession.setPreferredInput(availableInputs[index])
-            }
-            else if let index = availableInputs.firstIndex(where: {$0.portType == .headsetMic}) {
-                try audioSession.setPreferredInput(availableInputs[index])
-            }
-            else if let index = availableInputs.firstIndex(where: {$0.portType == .headphones}) {
-                try audioSession.setPreferredInput(availableInputs[index])
-            }
-            else if let index = availableInputs.firstIndex(where: {$0.portType == .builtInMic}) {
-                try audioSession.setPreferredInput(availableInputs[index])
-            }
-            else if let firstInput = availableInputs.first {
-                try audioSession.setPreferredInput(firstInput)
-            }
-        } catch {
-            print("Error setting preferred input: \(error.localizedDescription)")
-        }
-    }
-    
-    //Mark:- Action
+
     @objc func itemDidFinishPlaying(_ notification: NSNotification) {
         if self.isPlayingIntroAudio {
             self.isPlayingIntroAudio = false
@@ -286,6 +313,10 @@ class ViewController: UIViewController, SFSpeechRecognizerDelegate {
                 self.playAudio(url: url)
             }
         }
+        // Reveal the record button after intro audio completes
+        self.recordButton.isHidden = false
+        self.updateRecordButton(enable: true, title: self.computedRecordButtonTitle())
+
         self.isSpeakingAI = false
         finishThinking()
         if let item = self.audioPlayerItem {
@@ -330,9 +361,38 @@ class ViewController: UIViewController, SFSpeechRecognizerDelegate {
         }
     }
     
-    func hasHeadphones(in routeDescription: AVAudioSessionRouteDescription) -> Bool {
-        // Filter the outputs to only those with a port type of headphones.
-        return !routeDescription.outputs.filter({$0.portType == .headphones}).isEmpty
+    /// Select an appropriate audio input (prefer built-in mic) and handle failures gracefully.
+    func setAudioInput() {
+        let session = AVAudioSession.sharedInstance()
+        do {
+            // Ensure we have the latest route and available inputs
+            try session.setActive(true, options: [.notifyOthersOnDeactivation])
+
+            // Prefer built-in microphone if available; otherwise keep current input
+            if let availableInputs = session.availableInputs {
+                // Prioritize built-in mic, then wired headset, then Bluetooth HFP
+                let preferredOrder: [AVAudioSession.Port] = [.builtInMic, .headsetMic, .bluetoothHFP]
+                if let preferredPort = preferredOrder.compactMap({ port in
+                    availableInputs.first(where: { $0.portType == port })
+                }).first {
+                    try session.setPreferredInput(preferredPort)
+                }
+            }
+
+            // Configure preferred sample rate / IO buffer duration if desired
+            // These values are conservative and commonly used for speech recognition
+            try session.setPreferredSampleRate(44100)
+            try session.setPreferredIOBufferDuration(0.005)
+        } catch {
+            print("Failed to set audio input: \(error.localizedDescription)")
+        }
+    }
+    
+    func setupNotifications() {
+        NotificationCenter.default.addObserver(self,
+                                               selector: #selector(handleRouteChange(notification:)),
+                                               name: AVAudioSession.routeChangeNotification,
+                                               object: nil)
     }
     
     @objc func btnModeAction(_ sender: UIButton) {
@@ -511,6 +571,7 @@ class ViewController: UIViewController, SFSpeechRecognizerDelegate {
             content = content.trimmingCharacters(in: .whitespacesAndNewlines)
         }
         if APIManager.shared.elevenLabAPIKey != "" && APIManager.shared.elevenLabVoiceId != "" {
+            print("🎤 Attempting to use ElevenLabs TTS for text: \(content.prefix(100))...")
             APIManager.shared.speakElevenLabs(text: content) { [weak self] tempAudioURL, error in
                 guard let weakSelf = self else { return }
                 Utility.hideLoader()
@@ -559,17 +620,25 @@ class ViewController: UIViewController, SFSpeechRecognizerDelegate {
                     }
                 }
                 else {
-                    print(error?.localizedDescription ?? "data is nil")
+                    print("❌ ElevenLabs TTS failed - Falling back to Apple TTS")
+                    print("   Error: \(error?.localizedDescription ?? "data is nil")")
+                    if let error = error {
+                        print("   Full error: \(error)")
+                    }
                     weakSelf.speakAppleIfElevenLabsFailed(content: content, isShowBackground: isShowBackground)
                 }
             }
         }
         else {
+            print("⚠️ ElevenLabs API Key or Voice ID is missing - Using Apple TTS fallback")
+            print("   API Key present: \(APIManager.shared.elevenLabAPIKey != "")")
+            print("   Voice ID present: \(APIManager.shared.elevenLabVoiceId != "")")
             self.speakAppleIfElevenLabsFailed(content: content, isShowBackground: isShowBackground)
         }
     }
     
     func speakAppleIfElevenLabsFailed(content: String, isShowBackground: Bool) {
+        print("🗣️ Using Apple TTS (Siri voice) as fallback")
         Utility.hideLoader()
         if self.soundButton.isSelected {
             self.finishThinking()
@@ -595,11 +664,33 @@ class ViewController: UIViewController, SFSpeechRecognizerDelegate {
     
     func playAudio(url: URL) {
         // Play audio using AVPlayer
+        print("▶️ Attempting to play audio from: \(url)")
+        print("   File exists: \(FileManager.default.fileExists(atPath: url.path))")
+        if FileManager.default.fileExists(atPath: url.path) {
+            if let attributes = try? FileManager.default.attributesOfItem(atPath: url.path),
+               let fileSize = attributes[.size] as? NSNumber {
+                print("   File size: \(fileSize) bytes")
+            }
+        }
         self.audioPlayerItem = AVPlayerItem(url: url)
         self.audioPlayer = AVPlayer(playerItem: self.audioPlayerItem!)
         self.audioPlayer?.play()
         self.audioPlayer?.isMuted = self.soundButton.isSelected
+        print("   Audio player muted: \(self.audioPlayer?.isMuted ?? false)")
+        print("   Audio player rate: \(self.audioPlayer?.rate ?? 0)")
         NotificationCenter.default.addObserver(self, selector: #selector(self.itemDidFinishPlaying(_:)), name: NSNotification.Name.AVPlayerItemDidPlayToEndTime, object: self.audioPlayerItem!)
+        
+        // Check player item status after a brief delay
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+            if let status = self.audioPlayerItem?.status {
+                print("   Player item status: \(status.rawValue) (0=failed, 1=ready, 2=unknown)")
+                if status == .failed, let error = self.audioPlayerItem?.error {
+                    print("   ❌ Player item error: \(error.localizedDescription)")
+                } else if status == .readyToPlay {
+                    print("   ✅ Player item ready to play")
+                }
+            }
+        }
     }
     
     func stopAudio() {
@@ -719,7 +810,7 @@ class ViewController: UIViewController, SFSpeechRecognizerDelegate {
             self.showSpeakTextView(isShow: false)
             self.textView.text = ""
             listeningStatus.text = ""
-            self.updateRecordButton(enable: self.recordButton.isEnabled, title: self.getRecordButtonTitle())
+            self.updateRecordButton(enable: self.recordButton.isEnabled, title: self.computedRecordButtonTitle())
         }
     }
 
@@ -761,7 +852,7 @@ class ViewController: UIViewController, SFSpeechRecognizerDelegate {
             self.showSpeakTextView(isShow: false)
             if self.textView.text!.isEmpty {
                 listeningStatus.text = ""
-                self.updateRecordButton(enable: self.recordButton.isEnabled, title: self.getRecordButtonTitle())
+                self.updateRecordButton(enable: self.recordButton.isEnabled, title: self.computedRecordButtonTitle())
                 return
             }
             self.addRow(content: self.textView.text!, role: .user)
@@ -824,6 +915,17 @@ class ViewController: UIViewController, SFSpeechRecognizerDelegate {
         }
     }
     
+    private func computedRecordButtonTitle() -> String {
+        // Determine the appropriate title for the record button based on current app state.
+        // Priority: if we're in Boswell mode and a retry is needed, we may set "Start Over" elsewhere.
+        // Default logic here: show "Stop Recording" while audioEngine is running; otherwise show "Start Recording".
+        if audioEngine.isRunning {
+            return "Stop Recording"
+        }
+        // If Boswell mode has an error prompt awaiting retry, the caller sets it explicitly via addStartOverButton().
+        return "Start Recording"
+    }
+    
     func createImage(text: String) {
         // Send the recorded speech to the ChatGPT API for create image
         self.showSpeakTextView(isShow: false)
@@ -834,13 +936,13 @@ class ViewController: UIViewController, SFSpeechRecognizerDelegate {
         }
         self.apiTask = APIManager.shared.createImage(text: text, completion: { responseImage, error in
             DispatchQueue.main.async {
-                self.updateRecordButton(enable: true, title: self.getRecordButtonTitle())
+                self.updateRecordButton(enable: true, title: self.computedRecordButtonTitle())
                 self.listeningStatus.text = "" // clear the listening status text field
                 if let error = error {
                     var errorMessage: String = ""
                     if let error = error as NSError?, error.domain == NSURLErrorDomain && error.code == NSURLErrorTimedOut {
                         if AppData.shared.config.apiModel == .ChatGPT_4 {
-                            errorMessage = "ChatGPT-4 may be temporarily unavailable. Try switching to ChatGPT-3.5."
+                            errorMessage = "ChatGPT-4 may be temporarily unavailable. Try switching to ChatGPT-5."
                         }
                         else {
                             errorMessage = "ChatGPT may be temporarily unavailable. Try again later."
@@ -858,7 +960,7 @@ class ViewController: UIViewController, SFSpeechRecognizerDelegate {
     }
     
     func finishThinking() {
-        self.updateRecordButton(enable: true, title: self.getRecordButtonTitle())
+        self.updateRecordButton(enable: true, title: self.computedRecordButtonTitle())
         self.listeningStatus.text = "" // clear the listening status text field
     }
     
@@ -891,7 +993,7 @@ class ViewController: UIViewController, SFSpeechRecognizerDelegate {
                         return
                     }
                     if apiModel == .ChatGPT_4 {
-                        self.sendToChatGPT(apiModel: .ChatGPT_3_5, isShowLoader: false)
+                        self.sendToChatGPT(apiModel: .ChatGPT_5, isShowLoader: false)
                     }
                     else {
                         Utility.hideLoader()
@@ -957,7 +1059,7 @@ class ViewController: UIViewController, SFSpeechRecognizerDelegate {
         }
         else if let error = response["error"] as? [String: Any], let type = error["type"] as? String {
             if apiModel == .ChatGPT_4 {
-                self.sendToChatGPT(apiModel: .ChatGPT_3_5, isShowLoader: false)
+                self.sendToChatGPT(apiModel: .ChatGPT_5, isShowLoader: false)
             }
             else {
                 Utility.hideLoader()
@@ -975,7 +1077,7 @@ class ViewController: UIViewController, SFSpeechRecognizerDelegate {
         }
         else {
             if apiModel == .ChatGPT_4 {
-                self.sendToChatGPT(apiModel: .ChatGPT_3_5, isShowLoader: false)
+                self.sendToChatGPT(apiModel: .ChatGPT_5, isShowLoader: false)
             }
             else {
                 Utility.hideLoader()
@@ -1013,3 +1115,5 @@ extension ViewController: MFMessageComposeViewControllerDelegate {
 //        return self.imgBackground
 //    }
 //}
+
+

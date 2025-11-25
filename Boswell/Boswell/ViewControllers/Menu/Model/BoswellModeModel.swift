@@ -16,7 +16,7 @@ class BoswellModeModel: NSObject {
     
     enum APIModel: String {
         case ChatGPT_4
-        case ChatGPT_3_5
+        case ChatGPT_5
     }
 
     var mode: BoswellMode = .Boswell

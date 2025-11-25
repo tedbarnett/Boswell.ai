@@ -236,7 +236,7 @@ class UserDefaultsManager: NSObject {
     /// ```
     /// - Parameters:
     ///     - model: This is required parameters and it must be a `BoswellModeModel.APIModel` enum.
-    ///     mode should be .ChatGPT_4 or .ChatGPT_3_5
+    ///     mode should be .ChatGPT_4 or .ChatGPT_5
     static func saveAppApi(model: BoswellModeModel.APIModel) {
         UserDefaults.standard.set(model.rawValue, forKey: UserDefaultKey.kAppApiModel)
         UserDefaults.standard.synchronize()
@@ -354,5 +354,14 @@ class UserDefaultsManager: NSObject {
         UserDefaults.standard.removeObject(forKey: UserDefaultKey.kAppApiModel)
         UserDefaultsManager.saveAppLaunchFlag(isFirstTime: false)
         AppData.shared.config = BoswellModeModel()
+    }
+    
+    /// Clear stored profile-related data (name and birthdates for user and parent).
+    static func clearProfileData() {
+        UserDefaults.standard.removeObject(forKey: UserDefaultKey.kBirthdate)
+        UserDefaults.standard.removeObject(forKey: UserDefaultKey.kFirstname)
+        UserDefaults.standard.removeObject(forKey: UserDefaultKey.kParentBirthdate)
+        UserDefaults.standard.removeObject(forKey: UserDefaultKey.kParentFirstname)
+        UserDefaults.standard.synchronize()
     }
 }

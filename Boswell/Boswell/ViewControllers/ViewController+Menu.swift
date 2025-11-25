@@ -336,7 +336,7 @@ extension ViewController: OpenAIAPIViewControllerDelegate {
             self.listeningStatus.text = "Your Personal Biographer"
         }
         else {
-            self.listeningStatus.text = AppData.shared.config.apiModel == .ChatGPT_4 ? "(GPT-4)" : "(GPT-3.5)"
+            self.listeningStatus.text = AppData.shared.config.apiModel == .ChatGPT_4 ? "(GPT-4)" : "(GPT-5)"
         }
         if isGPTCall {
             if AppData.shared.config.mode == .CreateImage {
@@ -354,6 +354,23 @@ extension ViewController: OpenAIAPIViewControllerDelegate {
                     self.sendToChatGPT(apiModel: .ChatGPT_4)
                 }
             }
+        }
+    }
+}
+
+extension ViewController {
+    // Provides a consistent title for the record button based on current mode/state.
+    fileprivate func getRecordButtonTitle() -> String {
+        // Prefer explicit titles per mode; fall back to a generic title.
+        switch AppData.shared.config.mode {
+        case .Boswell:
+            // In Boswell mode, recording typically captures interview answers.
+            return self.recordButton.isSelected ? "Stop" : "Answer"
+        case .ChatGPT, .CreateImage:
+            // In standard chat/image modes, use a generic record/send label if needed.
+            return self.recordButton.isSelected ? "Stop" : "Record"
+        @unknown default:
+            return self.recordButton.isSelected ? "Stop" : "Record"
         }
     }
 }

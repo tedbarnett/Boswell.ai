@@ -19,7 +19,7 @@ class OpenAIAPIViewController: UIViewController {
     @IBOutlet weak var btnCancel: UIButton!
     @IBOutlet weak var btnSave: UIButton!
     @IBOutlet weak var btnGpt4: UIButton!
-    @IBOutlet weak var btnGpt35: UIButton!
+    @IBOutlet weak var btnGpt5: UIButton!
     
     weak var delegate: OpenAIAPIViewControllerDelegate?
     var isRequiredGPTCall: Bool = false
@@ -54,18 +54,18 @@ class OpenAIAPIViewController: UIViewController {
             gpt4ButtonPress()
         }
         else {
-            gpt35ButtonPress()
+            gpt5ButtonPress()
         }
     }
     
     func gpt4ButtonPress() {
         self.btnGpt4.isSelected = true
-        self.btnGpt35.isSelected = false
+        self.btnGpt5.isSelected = false
     }
     
-    func gpt35ButtonPress() {
+    func gpt5ButtonPress() {
         self.btnGpt4.isSelected = false
-        self.btnGpt35.isSelected = true
+        self.btnGpt5.isSelected = true
     }
     
     //Calls this function when the tap is recognized.
@@ -78,8 +78,8 @@ class OpenAIAPIViewController: UIViewController {
         self.gpt4ButtonPress()
     }
     
-    @IBAction func btnGpt35Action(_ sender: Any) {
-        self.gpt35ButtonPress()
+    @IBAction func btnGpt5Action(_ sender: Any) {
+        self.gpt5ButtonPress()
     }
     
     @IBAction func btnCancelAction(_ sender: Any) {
@@ -92,7 +92,7 @@ class OpenAIAPIViewController: UIViewController {
         }
         else {
             UserDefaultsManager.saveOpenAI(APIKey: self.textViewOpenAIKey.text!.trimmingCharacters(in: .whitespacesAndNewlines))
-            AppData.shared.config.saveApi(model: self.btnGpt4.isSelected ? .ChatGPT_4 : .ChatGPT_3_5)
+            AppData.shared.config.saveApi(model: self.btnGpt4.isSelected ? .ChatGPT_4 : .ChatGPT_5)
             self.dismiss(animated: true)
             self.delegate?.openAIAPIViewControllerDidSave(isGPTCall: isRequiredGPTCall)
         }
