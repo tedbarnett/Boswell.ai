@@ -6,7 +6,7 @@
 xcuserdata/
 
 ## do not plist files for this repo
-API_Keys_gitignored.plist
+API_Keys_gitignored_so_dont_worry.plist
 
 ## Environment variables
 .env
